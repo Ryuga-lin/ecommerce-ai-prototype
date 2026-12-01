@@ -1,41 +1,42 @@
-# 电商素材工作台 · AI 原型
+# 电商素材工作台 · DeepSeek AI 原型
 
-一个按 DataWhale Easy-Vibe 教程（第一章「从方案到作品」）搭建的可交互 Web 原型。
-前端为单文件零依赖页面，文案由 DeepSeek 实时生成，API Key 只保留在服务端。
+Stage 1 完整交付版本：从真实问题出发，做出可交互原型，接入真实 AI，再经过打磨交由他人试用。
+
+## 一句话介绍
+
+电商运营填写商品信息，一键生成可编辑的上架标题、简介和三条卖点，检查后复制或下载带走。
 
 ## 功能
 
-- 填写商品名称、类目、品牌、材质、适用人群，点击「生成草稿」
-- 调用 DeepSeek 生成商品标题、简介与三条卖点，结果可直接编辑、复制
-- 载入示例数据快速复现流程
-- 错误提示与重试；模板库、素材库、Excel 导入等模块预留入口
+- 填写商品名称、类目、品牌、材质、适用人群
+- 调用 DeepSeek 实时生成标题、简介和三条卖点
+- 结果可直接编辑、复制文案、下载为 TXT、重新生成
+- 等待状态防重复提交，失败后保留输入并提供重试
+- 表单草稿暂存于浏览器 LocalStorage（不含密钥或敏感数据）
+- 图片上传、参考图、批量导入、模板库、素材库为后续接入占位
 
-## 目录
+## 技术结构
 
-| 文件 | 说明 |
-|---|---|
-| `index.html` | 前端页面（内联 CSS / JS，零依赖） |
-| `server.js` | Node 服务端：静态托管 + `/api/generate` 代理调用 DeepSeek |
-| `.env.example` | 配置模板（占位符，需复制为 `.env.local` 并填入自己的 Key） |
-| `1-配置Key.bat` | Windows 一键生成配置文件 |
-| `2-启动服务.bat` | Windows 一键启动服务 |
+- `index.html`：零依赖前端，单文件页面
+- `server.js`：零依赖 Node 服务端，静态托管 + `/api/generate` 代理
+- Key 只从服务端 `.env.local` 读取，绝不下发浏览器
 
-## 本地运行
+## 运行方式
 
-1. 复制 `.env.example` 为 `.env.local`，填入 DeepSeek API Key
-2. 安装 Node.js 18+（内置 `fetch`）
-3. 双击 `2-启动服务.bat`，或在终端运行 `node server.js`
-4. 浏览器打开 `http://localhost:3000`
+1. 安装 Node.js
+2. 双击 `1-配置Key.bat`，填入自己的 DeepSeek API Key
+3. 双击 `2-启动服务.bat`，保持窗口开启
+4. 浏览器访问 `http://localhost:3000`
 
-> 注意：必须通过服务端地址访问，直接双击 `index.html` 无法调用接口。
-> 修改 `.env.local` 后需重启服务才生效。
+也可手动运行：复制 `.env.example` 为 `.env.local` 并填入 Key，然后执行 `node server.js`。
 
 ## 安全说明
 
-- API Key 只从服务端环境变量读取，绝不下发到浏览器
-- `.env.local` 已在 `.gitignore` 中排除，不会进入版本库
-- 错误响应只透传状态码与 Request ID，不含密钥
+- `.env.local` 含真实密钥，已被 `.gitignore` 排除，不在仓库中
+- 日志只记录时间和错误状态，不记录 Key 或完整用户输入
+- 使用前请确认商品图片、素材的授权范围
 
-## 技术栈
+## 文档
 
-原生 HTML / CSS / JavaScript（前端） · Node.js 内置 http + fetch（服务端，无第三方依赖） · DeepSeek `deepseek-flash`
+- `交付说明.md`：目标用户、流程、启动方式、试用问题清单、发布前检查与取舍分析
+- `心得与课程评价.md`：阶段心得与课程评价
