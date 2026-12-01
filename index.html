@@ -73,6 +73,12 @@ textarea{resize:vertical;line-height:1.5;}
 .upload-mini:hover{border-color:#4f46e5;color:#4f46e5;}
 .check{display:flex;align-items:center;gap:7px;font-size:12px;color:#4e535b;margin:4px 0 14px;cursor:pointer;}
 .check input{accent-color:#4f46e5;}
+details.more{margin-bottom:16px;border:1px solid #e6e8eb;border-radius:8px;background:#fafbfc;}
+details.more summary{cursor:pointer;padding:9px 12px;font-size:12px;color:#646a73;list-style:none;}
+details.more summary::-webkit-details-marker{display:none;}
+details.more summary::before{content:"▸ ";color:#8f959e;}
+details.more[open] summary::before{content:"▾ ";}
+details.more .more-body{padding:4px 12px 0;}
 
 /* ========== 按钮 ========== */
 .btn{border:1px solid transparent;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:500;transition:.15s;white-space:nowrap;}
@@ -200,21 +206,26 @@ textarea{resize:vertical;line-height:1.5;}
           <input id="f-audience" type="text" placeholder="例如：通勤白领" />
         </div>
       </div>
-      <div class="field">
-        <label>商品图片 <span class="hint">白底图 / 简单场景图</span></label>
-        <div class="upload" id="upload-main">
-          <div class="upload-icon">+</div>
-          <div class="upload-text" id="upload-name">点击或拖拽上传图片</div>
-          <div class="upload-sub">原型阶段仅显示占位，不处理真实图片</div>
+      <details class="more">
+        <summary>更多设置（图片 / 参考图 / 批量导入，后续接入）</summary>
+        <div class="more-body">
+          <div class="field">
+            <label>商品图片 <span class="hint">白底图 / 简单场景图</span></label>
+            <div class="upload" id="upload-main">
+              <div class="upload-icon">+</div>
+              <div class="upload-text" id="upload-name">点击或拖拽上传图片</div>
+              <div class="upload-sub">原型阶段仅显示占位，不处理真实图片</div>
+            </div>
+            <input type="file" id="file-input" accept="image/*" hidden />
+          </div>
+          <div class="field">
+            <label>参考图 / 历史爆款 <span class="hint">选填</span></label>
+            <div class="upload-mini" id="upload-ref">+ 添加参考图</div>
+          </div>
+          <label class="check"><input type="checkbox" id="f-save-asset" /> 保存商品素材到素材库 <span class="hint">（后续接入）</span></label>
+          <button class="btn btn-ghost" id="btn-import" style="width:100%;margin-bottom:12px">批量导入 Excel <span class="hint">（预留）</span></button>
         </div>
-        <input type="file" id="file-input" accept="image/*" hidden />
-      </div>
-      <div class="field">
-        <label>参考图 / 历史爆款 <span class="hint">选填</span></label>
-        <div class="upload-mini" id="upload-ref">+ 添加参考图</div>
-      </div>
-      <label class="check"><input type="checkbox" id="f-save-asset" /> 保存商品素材到素材库 <span class="hint">（后续接入）</span></label>
-      <button class="btn btn-ghost" id="btn-import" style="width:100%">批量导入 Excel <span class="hint">（预留）</span></button>
+      </details>
     </div>
     <div class="panel-foot">
       <button class="btn btn-ghost" id="btn-sample">载入示例</button>
@@ -234,12 +245,12 @@ textarea{resize:vertical;line-height:1.5;}
     <div class="result-body">
       <div class="empty" id="empty-state">
         <div class="empty-icon">▤</div>
-        <p>填写左侧商品信息，点击「生成草稿」</p>
-        <span>文案由 DeepSeek 实时生成，标题与卖点可直接编辑</span>
+        <p>填写商品信息 → 生成草稿 → 检查后复制或下载</p>
+        <span>适合电商运营准备首版上架文案；可先点「载入示例」试用</span>
       </div>
       <div class="loading" id="loading-state" hidden>
         <div class="spinner"></div>
-        <p id="loading-text">正在调用 DeepSeek 生成草稿…</p>
+        <p id="loading-text">正在生成草稿，请稍候…</p>
       </div>
       <div class="error-box" id="error-state" hidden>
         <p class="error-title">生成失败</p>
@@ -251,7 +262,7 @@ textarea{resize:vertical;line-height:1.5;}
     </div>
   </section>
 </main>
-<p class="footnote" id="footnote">文案由 DeepSeek 实时生成 · 规划中：模板库 · 素材库 · Excel 批量导入 · 图片/语音/视频能力</p>
+<p class="footnote" id="footnote">文案由 DeepSeek 实时生成，请核对后再上架 · 规划中：模板库 · 素材库 · Excel 批量导入 · 图片/语音/视频能力</p>
 
 <!-- ==================== 后续模块占位视图 ==================== -->
 <main class="placeholder-view" id="view-templates" hidden>
@@ -309,6 +320,7 @@ function loadSample() {
   const up = document.getElementById('upload-main');
   document.getElementById('upload-name').textContent = '已选择：sample-product.png（占位）';
   up.classList.add('has-file');
+  saveDraft();
   toast('已载入示例数据');
 }
 
@@ -352,8 +364,8 @@ function showError(err) {
   document.getElementById('loading-state').hidden = true;
   document.getElementById('btn-generate').disabled = false;
   document.getElementById('error-state').hidden = false;
-  document.getElementById('error-msg').textContent = err.message;
-  document.getElementById('error-hint').textContent = err.hint || '请检查服务端配置或稍后重试，也可先点「载入示例」验证页面流程。';
+  document.getElementById('error-msg').textContent = '这次生成没有完成，你填写的内容还在，可以修改后重试。';
+  document.getElementById('error-hint').textContent = '失败原因：' + (err.message || '请求失败') + (err.hint ? '（' + err.hint + '）' : '');
 }
 
 async function generate() {
@@ -365,7 +377,7 @@ async function generate() {
   }
   resetResults();
   document.getElementById('loading-state').hidden = false;
-  document.getElementById('loading-text').textContent = '正在调用 DeepSeek 生成草稿…';
+  document.getElementById('loading-text').textContent = '正在生成草稿，已填写的内容会保留…';
   document.getElementById('btn-generate').disabled = true;
 
   try {
@@ -408,10 +420,10 @@ function renderCards(products) {
         <textarea class="copy-input" rows="4" data-copy="${escapeHtml(copyTextValue)}">${escapeHtml(copyTextValue)}</textarea>
         ${p.model ? `<p class="row-label" style="margin-top:10px">来源：${escapeHtml(p.model)}${p.request_id ? ' · ' + escapeHtml(p.request_id) : ''}</p>` : ''}
         <div class="card-actions">
-          <button class="mini-btn" data-act="fav">收藏为模板</button>
           <button class="mini-btn" data-act="copy">复制文案</button>
+          <button class="mini-btn" data-act="download">下载文案</button>
           <span class="spacer"></span>
-          <button class="mini-btn is-muted" data-act="more">更多</button>
+          <button class="mini-btn is-muted" data-act="retry-card">重新生成</button>
         </div>
       </div>
     </article>`;
@@ -426,6 +438,41 @@ async function copyText(text) {
     toast('复制失败，请手动选择文本');
   }
 }
+
+function downloadText(text, filename) {
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('文案已下载');
+}
+
+/* 表单草稿：只保存普通业务字段，避免刷新丢失；绝不保存密钥或文件 */
+const DRAFT_KEY = 'ecom-draft-v1';
+const FORM_IDS = ['f-name', 'f-category', 'f-brand', 'f-material', 'f-audience'];
+function saveDraft() {
+  const draft = {};
+  FORM_IDS.forEach(id => { draft[id] = document.getElementById(id).value; });
+  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch (_) {}
+}
+function restoreDraft() {
+  try {
+    const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    if (!draft) return;
+    FORM_IDS.forEach(id => {
+      if (typeof draft[id] === 'string') document.getElementById(id).value = draft[id];
+    });
+  } catch (_) {}
+}
+FORM_IDS.forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', saveDraft);
+  el.addEventListener('change', saveDraft);
+});
+restoreDraft();
 
 /* ==================== 占位交互：后续模块的入口反馈 ==================== */
 document.getElementById('btn-import').addEventListener('click', () => toast('Excel 批量导入将在后续接入'));
@@ -469,9 +516,12 @@ document.getElementById('cards').addEventListener('click', e => {
   const card = btn.closest('.card');
   const title = card.querySelector('.title-input').value;
   const copy = card.querySelector('.copy-input').value;
-  if (btn.dataset.act === 'fav') toast('已收藏为模板（模板库将在后续接入）');
   if (btn.dataset.act === 'copy') copyText(title + '\n' + copy);
-  if (btn.dataset.act === 'more') toast('更多操作将在后续接入');
+  if (btn.dataset.act === 'download') {
+    const name = (title || '商品文案').replace(/[\\/:*?"<>|]/g, '').slice(0, 20) || '商品文案';
+    downloadText(title + '\n\n' + copy, name + '.txt');
+  }
+  if (btn.dataset.act === 'retry-card') generate();
 });
 
 const fileInput = document.getElementById('file-input');
